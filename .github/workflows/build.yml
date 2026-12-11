@@ -142,8 +142,16 @@ jobs:
       - name: Vérifier que LoCoRES.html est dans l'application
         shell: bash
         run: |
-          ls -la dist/win-unpacked/resources/app || true
-          test -f dist/win-unpacked/resources/app/LoCoRES.html || { echo "ERREUR : LoCoRES.html n'est pas dans l'EXE"; exit 1; }
+          ls -la dist/win-unpacked/resources || true
+          if [ -f dist/win-unpacked/resources/app/LoCoRES.html ]; then
+            echo "OK : LoCoRES.html present (dossier app)"
+          elif [ -f dist/win-unpacked/resources/app.asar ]; then
+            npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | tee asar-liste.txt
+            grep -qi "LoCoRES.html" asar-liste.txt && echo "OK : LoCoRES.html present (app.asar)" || { echo "ERREUR : LoCoRES.html n'est pas dans l'EXE"; exit 1; }
+          else
+            echo "ERREUR : ni dossier app, ni app.asar"
+            exit 1
+          fi
 
       - name: Publier dans Releases
         shell: bash
