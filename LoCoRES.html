@@ -343,13 +343,17 @@ function blockers(){
 /* ===== Interface ===== */
 let cur="home";M.ui.page="home";
 let curMod=null;
+let ROLE=null;const ADM_PW="123456",ADM_KEY="locores-admin-pwd";
+const admStored=()=>{try{const o=JSON.parse(localStorage.getItem(ADM_KEY)||"null");return o&&o.h?o.h:null}catch(e){return null}};
+const admCheck=x=>{const h=admStored();return h?pwH("adm|"+x)===h:x===ADM_PW};
 const NAV=[["ident","IDENTIFICATION"],["compo","COMPOSITIONS"],["eb","EXAMENS BLANCS"],["save","SAUVEGARDE"],["restore","RESTAURATION"],["fusion","FUSION DES DONNÉES"],["reset","RÉINITIALISATION"]];
+function navList(){return ROLE==="admin"?NAV:NAV.filter(x=>x[0]!=="ident"&&x[0]!=="fusion")}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display="none"},4200)}
 function modal(html){$("obox").innerHTML=html;$("ovl").classList.add("on")}
 function closeModal(){$("ovl").classList.remove("on");$("obox").innerHTML=""}
 function logoSvg(sz,ring){const id="lg"+sz;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="${sz}" height="${sz}" role="img" aria-label="LoCoRES" style="display:block;flex:0 0 auto"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7d57"/><stop offset="1" stop-color="#14472e"/></linearGradient></defs><rect x="10" y="10" width="200" height="200" rx="44" fill="url(#${id})"${ring?' stroke="#ffffff" stroke-width="10"':''}/><g transform="translate(110,22) scale(.68) translate(-110,-28)"><polygon points="110,28 117.6,50.4 141.2,50.6 122.2,64.6 129.4,87 110,73.4 90.6,87 97.8,64.6 78.8,50.6 102.4,50.4" fill="#f6c21c"/><rect x="62" y="118" width="20" height="30" rx="4" fill="#fff" opacity=".85"/><rect x="92" y="104" width="20" height="44" rx="4" fill="#fff" opacity=".92"/><rect x="122" y="90" width="20" height="58" rx="4" fill="#fff"/><path d="M40 158 Q75 146 110 160 Q145 146 180 158 L180 184 Q145 172 110 186 Q75 172 40 184 Z" fill="#fff"/><path d="M110 160 L110 186" stroke="#1d5c3e" stroke-width="3" fill="none"/><path d="M148 128 L158 138 L178 112" stroke="#c1121f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="110" y="172" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="44" fill="#ffffff" textLength="164" lengthAdjust="spacingAndGlyphs">LoCoRES</text><rect x="28" y="183" width="50.6" height="7" rx="3.5" fill="#d8232f"/><polygon points="110.0,178.5 112.5,185.1 119.5,185.4 114.0,189.8 115.9,196.6 110.0,192.7 104.1,196.6 106.0,189.8 100.5,185.4 107.5,185.1" fill="#f6c21c"/><rect x="141.4" y="183" width="50.6" height="7" rx="3.5" fill="#5fbf8a"/></svg>`}
-function topbar(){const t=$("top");if(cur==="home"){t.className="";t.innerHTML="";return}
- t.className="on";t.innerHTML='<span class="brand" onclick="LG.go(\'home\')">'+'<span style="display:flex;align-items:center;gap:8px">'+logoSvg(30,1)+'<b style="font-size:14px;letter-spacing:1px;color:#fff">LoCoRES</b></span></span><nav>'+NAV.map(x=>'<button class="'+(x[0]===cur?"on":"")+'" onclick="LG.go(\''+x[0]+'\')">'+x[1]+'</button>').join("")+"</nav>"}
+function topbar(){const t=$("top");if(cur==="home"||cur==="espace"){t.className="";t.innerHTML="";return}
+ t.className="on";t.innerHTML='<span class="brand" onclick="LG.go(\'espace\')">'+'<span style="display:flex;align-items:center;gap:8px">'+logoSvg(30,1)+'<b style="font-size:14px;letter-spacing:1px;color:#fff">LoCoRES</b></span></span><nav>'+navList().map(x=>'<button class="'+(x[0]===cur?"on":"")+'" onclick="LG.go(\''+x[0]+'\')">'+x[1]+'</button>').join("")+"</nav>"}
 /* ===== Licence LoCoRES : un seul identifiant et un seul code pour toute l'application (un seul code pour tous les modules) ===== */
 const LIC_KEY="locoreb-lic-v1",LPUB="e16ec2f864a4e793b11d95c9cf75c9e5a8a74a5a8d4bd745a6745765da2130b3",B32A="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",WA_NUM="22678214250";
 let WL=null;
@@ -438,18 +442,20 @@ function doRenew(which){
  else{err.textContent=r.message;err.hidden=false;toast(r.message);try{err.scrollIntoView({block:"center"})}catch(e){}}}
 
 function show(p){
+ if(p==="home")ROLE=null;else if(!ROLE)p="home";else if((p==="ident"||p==="fusion")&&ROLE!=="admin")p="espace";
  const L0=licInfo();
  if(L0.bloque){cur=p;const v=$("view"),mw=$("modwrap"),t=$("top");mw.className="";mw.innerHTML="";curMod=null;t.className="";t.innerHTML="";v.style.display="";v.className="";v.innerHTML=lockHtml(L0);window.scrollTo(0,0);return}
  cur=p;if(p!=="fusion"){FUS.ok=false;FUS.files=null}if(["home","ident","save","restore","reset"].includes(p)){M.ui.page=p;save()}
  const v=$("view"),mw=$("modwrap"),isMod=(p==="compo"||p==="eb");
  v.style.display=isMod?"none":"";mw.className=isMod?"on":"";
- if(!isMod){mw.innerHTML="";curMod=null;v.className="";v.innerHTML=licBanner()+({home:pgHome,ident:pgIdent,save:pgSave,restore:pgRestore,fusion:pgFusion,reset:pgReset}[p])()+(p==='home'?licHtml():'');window.scrollTo(0,0)}
+ if(!isMod){mw.innerHTML="";curMod=null;v.className="";v.innerHTML=licBanner()+({home:pgHome,espace:pgEspace,ident:pgIdent,save:pgSave,restore:pgRestore,fusion:pgFusion,reset:pgReset}[p])()+(p==='home'?licHtml():'');window.scrollTo(0,0)}
  topbar()}
 function mount(which){
  const b64=(which==="compo"?$("srcLoco"):$("srcEB")).textContent.trim(),code=new TextDecoder("utf-8").decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
  const mw=$("modwrap");mw.innerHTML="";const f=document.createElement("iframe");f.title=which==="compo"?"Compositions":"Examens blancs";f.setAttribute("allow","clipboard-write");f.srcdoc=code;mw.appendChild(f);curMod=which}
 function openMod(which){ensureDate();
  const b=blockers();
+ if(ROLE!=="admin"&&(b||(which==="eb"&&!M.schools.some(s=>s.eb)))){toast("L’identification commune n’est pas encore renseignée : veuillez contacter l’administrateur.");return}
  if(b){M.ui.sub=b.sub;M.ui.warn=b.msgs;save();show("ident");toast("Complétez d’abord l’identification commune.");return}
  if(which==="eb"&&!M.schools.some(s=>s.eb)){M.ui.sub="ec";M.ui.warn=["Cochez d’abord les écoles ayant un CM2 (colonne « CM2 » ci-dessous) : elles constituent la liste des Examens blancs."];save();show("ident");toast("Cochez au moins une école ayant un CM2.");return}
  M.ui.warn=null;
@@ -472,12 +478,16 @@ function showOper(which){
  setTimeout(()=>{const e=$(M.op&&M.op.n?(M.op.p?"op-n":"op-p"):"op-n");if(e)e.focus()},50)}
 
 /* --- Accueil --- */
-function pgHome(){
+function homeShell(label,B,fn,back,extra){
  let k=0;const ttl="BIENVENUE DANS LoCoRES,".split(" ").map(w=>'<i class="wl">'+[...w].map(c=>'<i class="ch" style="--i:'+(k++)+'" aria-hidden="true">'+c+"</i>").join("")+"</i>").join(" ");
- const B=[["ident","IDENTIFICATION"],["compo","COMPOSITIONS"],["eb","EXAMENS BLANCS"],["save","SAUVEGARDE"],["restore","RESTAURATION"],["fusion","FUSION DES DONNÉES"],["reset","RÉINITIALISATION"]];
  return '<section class="home"><div style="text-align:center;margin:0 auto 6px;display:flex;justify-content:center">'+logoSvg(120,0)+'</div><h1><span class="sr" style="position:absolute;left:-9999px">BIENVENUE DANS LoCoRES, le Logiciel de Compilation des Résultats des Évaluations Scolaires.</span>'+ttl+'<span class="sub" style="--n:'+k+'">le Logiciel de Compilation des Résultats des Évaluations Scolaires.</span></h1>'
- +'<div class="menu">'+B.map(x=>'<button type="button" class="'+(x[0]==="reset"?"d":"")+'" onclick="LG.go(\''+x[0]+'\')">'+x[1]+"</button>").join("")+"</div>"
+ +(label?'<p class="mu" style="margin:14px 0 0;font-weight:700">'+label+'</p>':'')
+ +'<div class="menu">'+B.map(x=>'<button type="button" class="'+(x[0]==="reset"?"d":"")+'" onclick="'+fn+'(\''+x[0]+'\')">'+x[1]+"</button>").join("")+(extra||"")+(back?'<button type="button" style="background:#fff;color:var(--ac);border:2px solid var(--ac)" onclick="LG.go(\'home\')">RETOUR À L’ACCUEIL</button>':"")+"</div>"
  +'<div class="credit"><div class="ct">Conception et réalisation</div><div class="nm">Edmon NITIEMA</div><div>Amateur informatique</div><div>WhatsApp : 78 21 42 50</div><div>Telegram : 70 08 98 57</div><div>Orange : 76 54 18 23</div></div></section>'}
+/* --- Accueil : deux boutons --- */
+function pgHome(){return homeShell("",[["user","ESPACE UTILISATEUR"],["admin","ESPACE ADMINISTRATEUR"]],"LG.enter",false)}
+/* --- Espace utilisateur (sans IDENTIFICATION) / administrateur (tous les boutons) --- */
+function pgEspace(){return homeShell(ROLE==="admin"?"ESPACE ADMINISTRATEUR":"ESPACE UTILISATEUR",navList(),"LG.go",true,ROLE==="admin"?'<button type="button" style="background:#fff;color:var(--ac);border:2px solid var(--ac)" onclick="LG.admPwdAsk()">MODIFIER LE MOT DE PASSE</button>':"")}
 
 /* --- Identification --- */
 const SUBS=[["ceb","IDENTIFICATION CEB"],["zep","Saisie des ZEP"],["rzep","Identification des R/ZEP"],["ec","Saisie des écoles"],["dc","Disciplines des Compositions"],["de","Disciplines des Examens blancs"]];
@@ -638,6 +648,26 @@ const LG=window.LG={
   save();
   if(which==="compo")syncLoco();else syncEB();
   show(which);mount(which)},
+ enter(r){if(r==="user"){ROLE="user";show("espace");return}LG.admAsk()},
+ admAsk(){modal('<h3 style="margin-top:0">Espace administrateur</h3><p>Cet espace est protégé. Saisissez le mot de passe pour continuer.</p><form onsubmit="LG.admLogin();return false"><label>Mot de passe<input id="adm-pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div id="adm-msg" role="alert" hidden></div><div class="ctl" style="margin-top:8px"><button class="bt" type="submit" id="adm-go">Accéder</button><button class="bt sec" type="button" onclick="LG.cancel()">Annuler</button></div></form>');setTimeout(()=>{const e=$("adm-pw");if(e)e.focus()},50)},
+ admPwdAsk(){if(ROLE!=="admin")return;
+  modal('<h3 style="margin-top:0">Modifier le mot de passe administrateur</h3><form onsubmit="LG.admPwdSave();return false"><label>Mot de passe actuel<input id="ap0" type="password" autocomplete="off" spellcheck="false"></label><label>Nouveau mot de passe (4 caractères au moins)<input id="ap1" type="password" autocomplete="off" spellcheck="false"></label><label>Confirmer le nouveau mot de passe<input id="ap2" type="password" autocomplete="off" spellcheck="false"></label><div id="ap-msg" role="alert" hidden></div><div class="ctl" style="margin-top:8px"><button class="bt" type="submit">Enregistrer</button><button class="bt sec" type="button" onclick="LG.cancel()">Annuler</button></div></form>');
+  setTimeout(()=>{const e=$("ap0");if(e)e.focus()},50)},
+ admPwdSave(){if(ROLE!=="admin")return;
+  const o=$("ap0").value,a=$("ap1").value,b=$("ap2").value,m=$("ap-msg");
+  const bad=t=>{m.hidden=false;m.style.cssText="margin:10px 0 0;padding:10px 12px;border:2px solid #c62828;background:#fdecea;color:#c62828;border-radius:8px;text-align:center;font-weight:700";m.textContent=t};
+  if(!admCheck(o))return bad("Mot de passe actuel incorrect.");
+  if(a.length<4)return bad("Le nouveau mot de passe doit contenir au moins 4 caractères.");
+  if(a!==b)return bad("Les deux saisies du nouveau mot de passe ne sont pas identiques.");
+  try{localStorage.setItem(ADM_KEY,JSON.stringify({h:pwH("adm|"+a)}))}catch(e){return bad("Le mot de passe n’a pas pu être enregistré.")}
+  m.hidden=false;m.style.cssText="margin:10px 0 0;padding:10px 12px;border:2px solid #1b7a34;background:#e6f6ea;color:#1b7a34;border-radius:8px;text-align:center;font-weight:700";m.textContent="Mot de passe administrateur modifié.";
+  $("ap0").disabled=$("ap1").disabled=$("ap2").disabled=true;
+  setTimeout(()=>{closeModal();toast("Mot de passe administrateur modifié.")},1200)},
+ admLogin(){const i=$("adm-pw"),m=$("adm-msg");if(!i||window.__admOk)return;
+  const box=(c,bg,t1,t2)=>{m.hidden=false;m.style.cssText="margin:10px 0 0;padding:10px 12px;border:2px solid "+c+";background:"+bg+";color:"+c+";border-radius:8px;text-align:center;font-weight:700;line-height:1.4";m.innerHTML='<div style="font-size:1.1em">'+t1+'</div><div>'+t2+'</div>'};
+  if(admCheck(i.value)){window.__admOk=true;i.disabled=true;$("adm-go").disabled=true;box("#1b7a34","#e6f6ea","Accès autorisé","Bienvenue dans l’espace administrateur !");
+   setTimeout(()=>{window.__admOk=false;ROLE="admin";closeModal();show("espace")},1400);return}
+  box("#c62828","#fdecea","Accès refusé","Mot de passe incorrect");i.value="";i.focus()},
  go(p){if(p==="compo"||p==="eb")return openMod(p);if(p!=="ident")M.ui.warn=null;show(p)},
  sub(s){if(s==="dc"||s==="de"){const w=schWarn();if(w.length){M.ui.sub="ec";M.ui.warn=w;save();show("ident");setTimeout(()=>{const e=document.querySelector(".warn");if(e)e.scrollIntoView({block:"center"})},60);return}}M.ui.sub=s;M.ui.warn=null;save();show("ident")},
  setId(k,el){M.id[k]=(k==="cs"||k==="rs"||k==="date")?el.value:(["dreppnf","dpeppnf","ceb","cn","rn"].includes(k)?UPS(el.value):el.value);if(k==="date")M.id.dateSet=!!el.value;save()},
@@ -689,7 +719,7 @@ const LG=window.LG={
    if(p.t==="loges"){const d=p.d;M=fix(d.master);M.ui.page="home";save();if(d.loco)wr(K_LOCO,d.loco);else localStorage.removeItem(K_LOCO);if(d.locoreb)wr(K_EB,d.locoreb);else localStorage.removeItem(K_EB)}
    else if(p.t==="loco"){const D=importLoco(p.d);save();wr(K_LOCO,D)}
    else{const S=importEB(p.d);save();wr(K_EB,S)}
-   toast("Restauration terminée.");show("home")
+   toast("Restauration terminée.");show("espace")
   }catch(e){toast("La restauration a échoué : "+(e&&e.message||e))}},
  resetAsk(){modal('<h3 style="margin-top:0;color:var(--rd)">Réinitialiser l’application</h3><label style="font-weight:400"><input type="radio" name="rl" value="res" checked style="display:inline;width:auto;margin:0 8px 0 0"><b>Effacer les résultats</b> des Compositions et des Examens blancs. L’identification, les ZEP, les écoles, les R/ZEP et les disciplines sont conservés.</label><label style="font-weight:400"><input type="radio" name="rl" value="all" style="display:inline;width:auto;margin:0 8px 0 0"><b>Tout effacer</b> : résultats, identification, ZEP, écoles, R/ZEP et disciplines.</label><p class="warn">Cette action est définitive. Pour confirmer, tapez <b>REINITIALISER</b> ci-dessous.</p><input id="rmi" autocomplete="off" spellcheck="false" oninput="LG.rchk()"><div class="ctl rb2"><button class="bt red" id="rgo" disabled onclick="LG.resetDo()">Réinitialiser</button><button class="bt sec" onclick="LG.cancel()">Annuler</button></div>')},
  rchk(){const v=String($("rmi").value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase();$("rgo").disabled=v!=="REINITIALISER"},
@@ -698,7 +728,7 @@ const LG=window.LG={
    const D=rd(K_LOCO);if(D){D.ef={};D.rs={};wr(K_LOCO,D)}
    const S=rd(K_EB);if(S){Object.keys(S.ex||{}).forEach(n=>{if(S.ex[n])S.ex[n].d={}});wr(K_EB,S)}
    if(all){M=emptyM();M.id.date=today();localStorage.removeItem(K_LOCO);localStorage.removeItem(K_EB);try{localStorage.removeItem("chz")}catch(e){}}
-   M.ui.page="home";M.ui.warn=null;save();toast(all?"Application entièrement réinitialisée.":"Résultats effacés.");show("home")
+   M.ui.page="home";M.ui.warn=null;save();toast(all?"Application entièrement réinitialisée.":"Résultats effacés.");show("espace")
   }catch(e){toast("La réinitialisation a échoué.")}}
 };
 LG.copyId=copyId;LG.renew=doRenew;
