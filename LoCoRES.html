@@ -259,8 +259,8 @@ const ID_REQ=[["annee","Année scolaire"],["dreppnf","DREPPNF"],["dpeppnf","DPEP
 const ZR_REQ=[["nom","Nom du R/ZEP"],["prenoms","Prénom(s) du R/ZEP"],["sexe","Sexe du R/ZEP"],["emploi","Emploi ou Titre honorifique du R/ZEP"]];
 
 /* ===== Données communes (identification, ZEP, écoles, R/ZEP, disciplines) ===== */
-function emptyM(){return {v:1,id:{},zeps:[],schools:[],zr:{},discC:{CP:[],CE:[],CM:[]},discE:DEF_EB.slice(),ui:{page:"home",sub:"ceb"}}}
-function fix(o){const m=Object.assign(emptyM(),o);m.id=m.id||{};m.zeps=Array.isArray(m.zeps)?m.zeps:[];m.schools=Array.isArray(m.schools)?m.schools:[];m.zr=m.zr||{};m.discC=Object.assign({CP:[],CE:[],CM:[]},m.discC||{});m.discE=Array.isArray(m.discE)?m.discE:DEF_EB.slice();m.ui=m.ui||{};const leg=m.schools.length>0&&m.schools.every(s=>s&&s.eb===undefined);m.schools.forEach(s=>{if(s&&s.eb===undefined)s.eb=!!leg});return m}
+function emptyM(){return {v:1,id:{},op:{n:"",p:""},zeps:[],schools:[],zr:{},discC:{CP:[],CE:[],CM:[]},discE:DEF_EB.slice(),ui:{page:"home",sub:"ceb"}}}
+function fix(o){const m=Object.assign(emptyM(),o);m.id=m.id||{};m.op=Object.assign({n:"",p:""},m.op||{});m.zeps=Array.isArray(m.zeps)?m.zeps:[];m.schools=Array.isArray(m.schools)?m.schools:[];m.zr=m.zr||{};m.discC=Object.assign({CP:[],CE:[],CM:[]},m.discC||{});m.discE=Array.isArray(m.discE)?m.discE:DEF_EB.slice();m.ui=m.ui||{};const leg=m.schools.length>0&&m.schools.every(s=>s&&s.eb===undefined);m.schools.forEach(s=>{if(s&&s.eb===undefined)s.eb=!!leg});return m}
 let M=null;
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.v)M=fix(r)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}};
@@ -453,8 +453,23 @@ function openMod(which){ensureDate();
  if(b){M.ui.sub=b.sub;M.ui.warn=b.msgs;save();show("ident");toast("Complétez d’abord l’identification commune.");return}
  if(which==="eb"&&!M.schools.some(s=>s.eb)){M.ui.sub="ec";M.ui.warn=["Cochez d’abord les écoles ayant un CM2 (colonne « CM2 » ci-dessous) : elles constituent la liste des Examens blancs."];save();show("ident");toast("Cochez au moins une école ayant un CM2.");return}
  M.ui.warn=null;
- if(which==="compo")syncLoco();else syncEB();
- show(which);mount(which)}
+ if(licInfo().bloque){show(which);return}
+ showOper(which)}
+/* --- Identification de l'opérateur de saisie (Compositions et Examens blancs) --- */
+function pgOper(which){
+ const o=M.op||{},t=which==="compo"?"COMPOSITIONS":"EXAMENS BLANCS";
+ return licBanner()+'<div class="card" style="max-width:560px;margin:18px auto"><h2 style="margin-top:0">IDENTIFICATION</h2><p style="text-align:center;font-weight:700;margin:0 0 4px">Opérateur de saisie</p><p class="mu" style="text-align:center;margin:0 0 14px">'+t+'</p>'
+ +'<form novalidate onsubmit="LG.operGo(\''+which+'\');return false">'
+ +'<label>Nom '+RQ+'<input id="op-n" type="text" required autocomplete="off" autocapitalize="characters" value="'+esc(o.n||"")+'" oninput="LG.operIn(this,\'n\')" onblur="LG.operFix(this,\'n\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();document.getElementById(\'op-p\').focus()}"></label>'
+ +'<label>Prénom '+RQ+'<input id="op-p" type="text" required autocomplete="off" value="'+esc(o.p||"")+'" oninput="LG.operIn(this,\'p\')" onblur="LG.operFix(this,\'p\')"></label>'
+ +'<p class="warn" id="op-err" role="alert" hidden></p>'
+ +'<div class="ctl"><button class="bt" type="submit">Continuer</button></div></form></div>'}
+function showOper(which){
+ cur=which;curMod=null;
+ const v=$("view"),mw=$("modwrap");
+ mw.className="";mw.innerHTML="";v.style.display="";v.className="";
+ v.innerHTML=pgOper(which);window.scrollTo(0,0);topbar();
+ setTimeout(()=>{const e=$(M.op&&M.op.n?(M.op.p?"op-n":"op-p"):"op-n");if(e)e.focus()},50)}
 
 /* --- Accueil --- */
 function pgHome(){
@@ -522,11 +537,15 @@ function subDe(){
  +'<div class="ctl eq"><button class="bt sec nv" onclick="LG.sub(\'dc\')">Précédent</button><button class="bt nv" onclick="LG.go(\'compo\')">Ouvrir les COMPOSITIONS</button><button class="bt nv" onclick="LG.go(\'eb\')">Ouvrir les EXAMENS BLANCS</button></div></div>'}
 
 /* --- Sauvegarde / Restauration / Réinitialisation --- */
-const fileName=()=>"LoCoRES_sauvegarde_"+today()+".json";
-function backupObj(){return {format:"LoCoRES",version:1,date:new Date().toISOString(),master:M,loco:rd(K_LOCO),locoreb:rd(K_EB)}}
+const fnPart=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+const fnTxt=x=>String(x||"").replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+const stampFn=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return p(d.getDate())+"-"+p(d.getMonth()+1)+"-"+d.getFullYear()+"_"+p(d.getHours())+"h"+p(d.getMinutes())+"min"+p(d.getSeconds())};
+const fileName=()=>{const o=M.op||{},nom=[fnTxt(o.n),fnTxt(o.p)].filter(Boolean).join(" ");return "LoCoRES_Sauvegarde_"+(nom?nom+"_":"")+stampFn()+".json"};
+function backupObj(){return {format:"LoCoRES",version:1,date:new Date().toISOString(),operateur:{nom:(M.op&&M.op.n)||"",prenom:(M.op&&M.op.p)||""},master:M,loco:rd(K_LOCO),locoreb:rd(K_EB)}}
 function pgSave(){
  const n=M.schools.length,z=M.zeps.length;
  return '<div class="card"><h2>SAUVEGARDE</h2><p>Un seul fichier contient tout : l’identification, les ZEP, les écoles, les R/ZEP, les disciplines et les résultats des <b>Compositions</b> et des <b>Examens blancs</b>.</p><p class="mu">Données actuelles : '+z+" ZEP, "+n+" école"+(n>1?"s":"")+'. Enregistrez un fichier de sauvegarde après chaque séance de saisie.</p>'
+ +'<p class="mu">Nom du fichier : <b>LoCoRES_Sauvegarde_<i>Nom Prénom</i>_<i>jj-mm-aaaa_12h35min07</i></b></p>'
  +'<div class="ctl bk2"><button class="bt" onclick="LG.backup()">Sauvegarder (fichier)</button><button class="bt sec" onclick="LG.share()">Envoyer la sauvegarde (WhatsApp, Bluetooth…)</button></div></div>'}
 function download(blob,name){
  /* APK (Capacitor) : écrit le fichier dans le cache puis ouvre le partage Android */
@@ -607,6 +626,18 @@ function fusKind(d){
  return ""}
 /* ===== Actions exposées ===== */
 const LG=window.LG={
+ operIn(el,k){M.op=M.op||{n:"",p:""};M.op[k]=el.value;const e=$("op-err");if(e)e.hidden=true},
+ operFix(el,k){M.op=M.op||{n:"",p:""};const v=el.value.replace(/\s+/g," ").trim();el.value=M.op[k]=(k==="n"?UPS(v):cap1(v));save()},
+ operGo(which){
+  M.op=M.op||{n:"",p:""};
+  const n=$("op-n"),p=$("op-p");
+  M.op.n=UPS(n.value.replace(/\s+/g," ").trim());M.op.p=cap1(p.value.replace(/\s+/g," ").trim());
+  n.value=M.op.n;p.value=M.op.p;
+  const m=[];if(!M.op.n)m.push("Nom");if(!M.op.p)m.push("Prénom");
+  if(m.length){const e=$("op-err");e.innerHTML='<b style="display:block;font-size:1.15em;margin-bottom:4px">Accès refusé</b>L’identification de l’opérateur de saisie est obligatoire avant toute autre action.';e.style.cssText="position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:560px;box-sizing:border-box;z-index:10000;margin:0;text-align:center;font-weight:700;background:#fff5f5;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer";e.onclick=()=>{e.hidden=true};clearTimeout(LG.operT);LG.operT=setTimeout(()=>{e.hidden=true},7000);e.hidden=false;(!M.op.n?n:p).focus();return}
+  save();
+  if(which==="compo")syncLoco();else syncEB();
+  show(which);mount(which)},
  go(p){if(p==="compo"||p==="eb")return openMod(p);if(p!=="ident")M.ui.warn=null;show(p)},
  sub(s){if(s==="dc"||s==="de"){const w=schWarn();if(w.length){M.ui.sub="ec";M.ui.warn=w;save();show("ident");setTimeout(()=>{const e=document.querySelector(".warn");if(e)e.scrollIntoView({block:"center"})},60);return}}M.ui.sub=s;M.ui.warn=null;save();show("ident")},
  setId(k,el){M.id[k]=(k==="cs"||k==="rs"||k==="date")?el.value:(["dreppnf","dpeppnf","ceb","cn","rn"].includes(k)?UPS(el.value):el.value);if(k==="date")M.id.dateSet=!!el.value;save()},
@@ -634,7 +665,7 @@ const LG=window.LG={
  discIn(w,el){const l=el.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const vu=new Map();const res=[];const noms=[];let dbl=false;l.forEach(x=>{const k=nk(x);if(vu.has(k)){dbl=true;if(!noms.includes(vu.get(k)))noms.push(vu.get(k));return}vu.set(k,x);res.push(x)});if(w==="dc"){M.discC[M.ui.dcg||"CP"]=res}else M.discE=res;save();if(dbl){el.value=res.join("\n");discDupNotify(el,noms)}},
  discBlur(w,el){const seen=new Set(),l=el.value.split(/\r?\n/).map(x=>x.trim()).filter(x=>{const k=nk(x);if(!x||seen.has(k))return false;seen.add(k);return true});if(w==="dc")M.discC[M.ui.dcg||"CP"]=l;else M.discE=l;save();el.value=l.join("\n")},
  copyDc(){const g=M.ui.dcg||"CP";["CP","CE","CM"].forEach(x=>{M.discC[x]=M.discC[x]===M.discC[g]?M.discC[x]:union(M.discC[x],M.discC[g])});save();toast("Disciplines copiées dans CP, CE et CM.")},
- backup(){download(new Blob([JSON.stringify(backupObj())],{type:"application/json"}),fileName());toast("Sauvegarde enregistrée : "+fileName())},
+ backup(){const nm=fileName();download(new Blob([JSON.stringify(backupObj())],{type:"application/json"}),nm);toast("Sauvegarde enregistrée : "+nm)},
  async share(){const nom=fileName(),txt=JSON.stringify(backupObj()),b=new Blob([txt],{type:"application/json"});
   /* 1) APK Android : feuille de partage native (WhatsApp, Bluetooth, e-mail…) */
   try{if(window.Pont&&window.Pont.enregistrer){const b64=btoa(unescape(encodeURIComponent(txt)));await window.Pont.enregistrer(nom,"application/json",b64,null,"Envoyer la sauvegarde LoCoRES");return}}catch(e){}
