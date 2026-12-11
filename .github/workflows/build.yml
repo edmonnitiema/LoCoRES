@@ -63,12 +63,13 @@ jobs:
 
       - name: Utiliser la clé de signature fixe
         run: |
-          mkdir -p ~/.android
-          if [ -f debug.keystore ]; then
-            cp debug.keystore ~/.android/debug.keystore
-          else
-            echo "debug.keystore absent : signature automatique"
+          if [ ! -f debug.keystore ]; then
+            echo "ERREUR : debug.keystore est absent du dépôt (à la racine). Sans lui, les mises à jour sont impossibles."
+            exit 1
           fi
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i "SHA-256\|androiddebugkey"
 
       - name: Autorisations de stockage Android
         run: |
@@ -82,14 +83,20 @@ jobs:
       - name: Numéro de version
         run: |
           F=android/app/build.gradle
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" $F
-          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" $F
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" $F
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" $F
+          grep -n "versionCode\|versionName" $F
 
       - name: Construire l'APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Vérifier la signature de l'APK
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          $APKSIGNER verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | grep "SHA-256"
 
       - name: Renommer l'APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk LoCoRES.apk
@@ -135,8 +142,8 @@ jobs:
       - name: Vérifier que LoCoRES.html est dans l'application
         shell: bash
         run: |
-          npx --yes @electron/asar list dist/win-unpacked/resources/app.asar | tee asar.txt
-          grep -q 'LoCoRES.html' asar.txt || { echo "ERREUR : LoCoRES.html n'est pas dans l'EXE"; exit 1; }
+          ls -la dist/win-unpacked/resources/app || true
+          test -f dist/win-unpacked/resources/app/LoCoRES.html || { echo "ERREUR : LoCoRES.html n'est pas dans l'EXE"; exit 1; }
 
       - name: Publier dans Releases
         shell: bash
