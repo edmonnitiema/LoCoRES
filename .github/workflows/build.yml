@@ -69,7 +69,8 @@ jobs:
           fi
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
-          keytool -list -keystore ~/.android/debug.keystore -storepass android | grep -i "SHA-256\|androiddebugkey"
+          echo "Empreinte de la clé du dépôt :"
+          keytool -list -keystore debug.keystore -storepass android | grep -i "SHA-256\|androiddebugkey"
 
       - name: Autorisations de stockage Android
         run: |
@@ -91,7 +92,11 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug \
+            -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/debug.keystore \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android
 
       - name: Vérifier la signature de l'APK
         run: |
