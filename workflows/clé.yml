@@ -1,0 +1,24 @@
+name: Creer la cle de signature (une seule fois)
+on:
+  workflow_dispatch:
+    inputs:
+      motdepasse:
+        description: "Choisissez un mot de passe (sans espace)"
+        required: true
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generer la cle
+        env:
+          PW: ${{ inputs.motdepasse }}
+        run: |
+          keytool -genkeypair -v -keystore loco.keystore -alias loco \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" -dname "CN=LoCoRES, C=BF"
+          base64 -w0 loco.keystore > cle.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cle-de-signature
+          path: cle.txt
+          retention-days: 1
