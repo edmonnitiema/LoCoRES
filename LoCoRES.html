@@ -633,14 +633,14 @@ function subDe(){
 const fnPart=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 const fnTxt=x=>String(x||"").replace(/[\\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
 const stampFn=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return p(d.getDate())+"-"+p(d.getMonth()+1)+"-"+d.getFullYear()+"_"+p(d.getHours())+"h"+p(d.getMinutes())+"min"+p(d.getSeconds())};
-const fileName=()=>{const o=M.op||{},nom=[fnTxt(o.n),fnTxt(o.p)].filter(Boolean).join(" ");return "LoCoRES_Sauvegarde_"+(nom?nom+"_":"")+stampFn()+".json"};
+const fileName=()=>{const o=(ROLE==="admin"?M.adm:M.op)||{},nom=[fnTxt(o.n),fnTxt(o.p)].filter(Boolean).join(" ");return "LoCoRES_Sauvegarde_"+(nom?nom+"_":"")+stampFn()+".json"};
 function backupObj(){return {format:"LoCoRES",version:1,date:new Date().toISOString(),administrateur:window.LG_ADMIN(),operateur:{nom:(M.op&&M.op.n)||"",prenom:(M.op&&M.op.p)||""},master:M,loco:rd(K_LOCO),locoreb:rd(K_EB)}}
 /* --- Réception des fiches des écoles (espace administrateur) --- */
 const REC_EV=[["T1","Compositions – Trimestre 1"],["T2","Compositions – Trimestre 2"],["T3","Compositions – Trimestre 3"]].concat([1,2,3,4,5,6].map(i=>["EB"+i,"Examen blanc N° "+i]));
 function recList(){const eb=M.ui.recMod==="eb";return REC_EV.filter(x=>(x[0].slice(0,2)==="EB")===eb)}
-function recData(){const RL=recList(),ev=RL.some(x=>x[0]===M.ui.recEv)?M.ui.recEv:RL[0][0],z=M.zeps.includes(M.ui.recZ)?M.ui.recZ:"",f=M.ui.recF||"",r=(M.rec&&M.rec[ev])||{};
+function recData(){const RL=recList(),ev=RL.some(x=>x[0]===M.ui.recEv)?M.ui.recEv:RL[0][0],z=M.zeps.includes(M.ui.recZ)?M.ui.recZ:"",f=M.ui.recF||"",r=(M.rec&&M.rec[ev])||{},ro=(M.recOp&&M.recOp[ev])||{};
  const tous=M.schools.filter(x=>(ev.slice(0,2)!=="EB"||x.eb)&&(!z||x.zep===z)).sort((a,b)=>a.n.localeCompare(b.n,"fr",{numeric:true}));
- return {ev,z,f,r,tous,nb:tous.filter(x=>r[x.id]).length,L:tous.filter(x=>!f||(f==="oui")===!!r[x.id])}}
+ return {ev,z,f,r,ro,tous,nb:tous.filter(x=>r[x.id]).length,L:tous.filter(x=>!f||(f==="oui")===!!r[x.id])}}
 function recHeure(t){const p=n=>String(n).padStart(2,"0");return p(t.getDate())+"/"+p(t.getMonth()+1)+"/"+t.getFullYear()+" à "+p(t.getHours())+"h"+p(t.getMinutes())+":"+p(t.getSeconds())}
 function recBilan(d){const eb=d.ev.slice(0,2)==="EB",L=M.schools.filter(x=>!eb||x.eb),ligne=(n,l)=>[n,l.filter(x=>d.r[x.id]).length,l.filter(x=>!d.r[x.id]).length];
  return M.zeps.map(z=>ligne(z,L.filter(x=>x.zep===z))).concat([ligne("TOTAL CEB",L)])}
@@ -652,8 +652,8 @@ function pgRec(){const d=recData(),opt=(v,t,c)=>'<option value="'+esc(v)+'"'+(v=
  +'<p style="text-align:center;font-weight:700">Reçues : '+d.nb+' · En attente : '+(d.tous.length-d.nb)+' · Total : '+d.tous.length+'</p>'
  +'<h3 style="text-align:center;margin:18px 0 8px">ÉTAT DES FICHES REÇUES</h3><table style="width:100%;border-collapse:collapse;background:#fff"><tr><th '+td+'left"></th><th '+td+'center;color:#1b7f2a">Reçu</th><th '+td+'center;color:#e06c00">En attente</th></tr>'
  +recBilan(d).map((l,i,t)=>{const g=i===t.length-1?';font-weight:800;border-top:3px solid #000':'';return '<tr><td '+td+'left'+g+'">'+esc(l[0])+'</td><td '+td+'center'+g+'">'+l[1]+'</td><td '+td+'center'+g+'">'+l[2]+'</td></tr>'}).join("")+'</table>'
- +'<h3 style="text-align:center;margin:28px 0 8px">DETAILS</h3>'+(d.L.length?'<table style="width:100%;border-collapse:collapse;background:#fff"><tr><th '+td+'center">N°</th><th '+td+'left">École</th><th '+td+'left">Statut</th><th '+td+'left">ZEP</th><th '+td+'center">État</th></tr>'
- +d.L.map((x,i)=>'<tr><td '+td+'center">'+(i+1)+'</td><td '+td+'left">'+esc(x.n)+'</td><td '+td+'left">'+esc(x.st||"")+'</td><td '+td+'left">'+esc(x.zep||"")+'</td><td '+td+'center">'+(d.r[x.id]?'<b style="color:#1b7f2a">✓ Reçu le '+esc(d.r[x.id])+'</b>':'<b style="color:#e06c00">En attente</b>')+'</td></tr>').join("")+'</table>':'<p class="mu">Aucune école à afficher.</p>')
+ +'<h3 style="text-align:center;margin:28px 0 8px">DETAILS</h3>'+(d.L.length?'<table style="width:100%;border-collapse:collapse;background:#fff"><tr><th '+td+'center">N°</th><th '+td+'left">École</th><th '+td+'left">Statut</th><th '+td+'left">ZEP</th><th '+td+'center">État</th><th '+td+'left">Opérateur de saisie</th></tr>'
+ +d.L.map((x,i)=>'<tr style="'+(d.r[x.id]?'background:#e6f4ea;color:#1b7f2a':'background:#fff1e0;color:#e06c00')+'"><td '+td+'center">'+(i+1)+'</td><td '+td+'left">'+esc(x.n)+'</td><td '+td+'left">'+esc(x.st||"")+'</td><td '+td+'left">'+esc(x.zep||"")+'</td><td '+td+'center">'+(d.r[x.id]?'<b style="color:#1b7f2a">✓ Reçu le '+esc(d.r[x.id])+'</b>':'<b style="color:#e06c00">En attente</b>')+'</td><td '+td+'left">'+(d.r[x.id]?esc(d.ro[x.id]||""):"")+'</td></tr>').join("")+'</table>':'<p class="mu">Aucune école à afficher.</p>')
  +'<div class="ctl" style="margin-top:12px"><button type="button" class="bt" style="flex:1 1 0;min-width:0" onclick="LG.recExport()">Exporter l’état (Excel)</button><button type="button" class="bt" style="flex:1 1 0;min-width:0;background:#FA0F00;border-color:#FA0F00;color:#fff" onclick="LG.recPdf()">Exporter l’état (PDF)</button></div></div>'}
 /* QR Code (mode octets, correction M, versions 1-10) — sans dépendance */
 var LGQR=(function(){
@@ -722,7 +722,7 @@ function recPdfBlob(d){
   const PAD=4,lh=fs+3,hdr=cols.map(c=>({t:c.h,b:true}));
   const rowH=cells=>Math.max.apply(null,cells.map((c,i)=>wrap(c.t,cols[i].w-2*PAD,fs,c.b).length))*lh+2*PAD-1;
   const drawRow=(cells,head)=>{const h=rowH(cells);if(y+h>H-BOT){newPage();if(!head)drawRow(hdr,true)}
-   let x=MX;cells.forEach((c,i)=>{const w=cols[i].w;if(head)fill(x,y,w,h,.9);
+   let x=MX;cells.forEach((c,i)=>{const w=cols[i].w;if(head)fill(x,y,w,h,.9);else if(c.bg)ops.push(c.bg.map(f2).join(" ")+" rg "+f2(x)+" "+f2(H-y-h)+" "+f2(w)+" "+f2(h)+" re f 0 g");
     ops.push("0.5 w 0.55 G "+f2(x)+" "+f2(H-y-h)+" "+f2(w)+" "+f2(h)+" re S");
     wrap(c.t,w-2*PAD,fs,c.b).forEach((q,k)=>txt(q,x+PAD,y+PAD+fs-1+k*lh,fs,c.b,c.c,head?"c":cols[i].a,w-2*PAD));x+=w});y+=h};
   drawRow(hdr,true);
@@ -740,8 +740,8 @@ function recPdfBlob(d){
  y+=26;
  if(y>H-BOT-60)newPage();
  mid("DETAILS",11,true,6);
- if(d.L.length)table([{h:"N°",w:30,a:"c"},{h:"École",w:205,a:"l"},{h:"Statut",w:70,a:"l"},{h:"ZEP",w:100,a:"l"},{h:"État",w:118,a:"c"}],
-  d.L.map((x,i)=>[{t:i+1},{t:x.n},{t:x.st||""},{t:x.zep||""},d.r[x.id]?{t:"Reçu le "+d.r[x.id],b:true,c:VERT}:{t:"En attente",b:true,c:ORG}]),9);
+ if(d.L.length)table([{h:"N°",w:26,a:"c"},{h:"École",w:135,a:"l"},{h:"Statut",w:58,a:"l"},{h:"ZEP",w:80,a:"l"},{h:"État",w:105,a:"c"},{h:"Opérateur de saisie",w:119,a:"l"}],
+  d.L.map((x,i)=>{const ok=!!d.r[x.id],c=ok?VERT:ORG,bg=ok?[.902,.957,.918]:[1,.945,.878];return [{t:i+1,c:c,bg:bg},{t:x.n,c:c,bg:bg},{t:x.st||"",c:c,bg:bg},{t:x.zep||"",c:c,bg:bg},ok?{t:"Reçu le "+d.r[x.id],b:true,c:c,bg:bg}:{t:"En attente",b:true,c:c,bg:bg},{t:ok?(d.ro[x.id]||""):"",c:c,bg:bg}]}),9);
  else mid("Aucune école à afficher.",10,false,4);
  pages.push(ops);
  /* QR + numéro de page + mention d'édition */
@@ -832,20 +832,21 @@ function fMasterMerge(Mf){
 /* pointage automatique : une fiche est reçue quand un fichier fusionné contient des résultats de l'école */
 const recPlein=o=>o!==null&&typeof o==="object"?Object.values(o).some(recPlein):(o!==undefined&&o!==null&&o!=="");
 function fusRun(files,mode,commit){
- const vus=[];
+ const vus=[];let cop="";
+ const opNom=d=>{const o=(d&&d.operateur)||(d&&d.master&&d.master.op&&{nom:d.master.op.n,prenom:d.master.op.p})||{};return [String(o.nom||"").trim(),String(o.prenom||"").trim()].filter(Boolean).join(" ")};
  const snap=JSON.stringify(M),n0=M.schools.length,z0=M.zeps.length;
  const rep={files:0,ecoles:0,zeps:0,filled:0,conf:0,confs:[],mode:mode};
  let L=rd(K_LOCO),E=rd(K_EB);if(!L||typeof L!=="object")L={};if(!E||typeof E!=="object")E={};
  L.ef=L.ef||{};L.rs=L.rs||{};E.ex=E.ex||{};
- const mL=d=>{const noms={};(d.ec||[]).forEach(e=>{noms[e.id]=e.n});Object.keys(d.rs||{}).forEach(k=>{const q=k.split("|");if(recPlein(d.rs[k]))vus.push(["T"+q[0],noms[q[1]]])});importLoco(d);fMerge(L.ef,d.ef||{},false,rep,"Compositions › effectifs");fMerge(L.rs,d.rs||{},false,rep,"Compositions › résultats")};
- const mE=d=>{importEB(d);Object.keys(d.ex||{}).forEach(n=>{const o=d.ex[n];if(o&&o.d){const nd={};Object.keys(o.d).forEach(sn=>{const sc=schoolByName(sn);nd[sc?sc.n:sn]=o.d[sn]});o.d=nd;Object.keys(nd).forEach(sn=>{if(recPlein(nd[sn]))vus.push(["EB"+n,sn])})}});fMerge(E.ex,d.ex||{},true,rep,"Examens blancs")};
+ const mL=d=>{const noms={};(d.ec||[]).forEach(e=>{noms[e.id]=e.n});Object.keys(d.rs||{}).forEach(k=>{const q=k.split("|");if(recPlein(d.rs[k]))vus.push(["T"+q[0],noms[q[1]],cop])});importLoco(d);fMerge(L.ef,d.ef||{},false,rep,"Compositions › effectifs");fMerge(L.rs,d.rs||{},false,rep,"Compositions › résultats")};
+ const mE=d=>{importEB(d);Object.keys(d.ex||{}).forEach(n=>{const o=d.ex[n];if(o&&o.d){const nd={};Object.keys(o.d).forEach(sn=>{const sc=schoolByName(sn);nd[sc?sc.n:sn]=o.d[sn]});o.d=nd;Object.keys(nd).forEach(sn=>{if(recPlein(nd[sn]))vus.push(["EB"+n,sn,cop])})}});fMerge(E.ex,d.ex||{},true,rep,"Examens blancs")};
  try{
   files.forEach(f=>{
-   const d=fClone(f.d);rep.files++;
+   const d=fClone(f.d);rep.files++;cop=opNom(d);
    if(f.kind==="loces"){fMasterMerge(d.master);if(d.loco&&typeof d.loco==="object")mL(d.loco);if(d.locoreb&&typeof d.locoreb==="object")mE(d.locoreb)}
    else if(f.kind==="loco")mL(d);else mE(d)});
   sortAll();rep.ecoles=M.schools.length-n0;rep.zeps=M.zeps.length-z0;
-  rep.rec=0;const jour=recHeure(new Date());M.rec=M.rec||{};vus.forEach(v=>{const sc=v[1]&&schoolByName(v[1]);if(!sc)return;const r=M.rec[v[0]]=M.rec[v[0]]||{};if(!r[sc.id]){r[sc.id]=jour;rep.rec++}});
+  rep.rec=0;const jour=recHeure(new Date());M.rec=M.rec||{};vus.forEach(v=>{const sc=v[1]&&schoolByName(v[1]);if(!sc)return;const r=M.rec[v[0]]=M.rec[v[0]]||{};if(!r[sc.id]){r[sc.id]=jour;rep.rec++;if(v[2]){M.recOp=M.recOp||{};(M.recOp[v[0]]=M.recOp[v[0]]||{})[sc.id]=v[2]}}});
   if(commit){save();wr(K_LOCO,L);wr(K_EB,E)}
  }finally{if(!commit)M=fix(JSON.parse(snap))}
  return rep}
@@ -892,11 +893,11 @@ const LG=window.LG={
  admId(){const a=M.adm||{},f=(id,l,v,extra)=>'<label style="display:block;margin:10px 0;font-weight:700">'+l+'<input id="'+id+'" type="text" autocomplete="off" value="'+esc(v||"").replace(/"/g,"&quot;")+'" '+extra+' style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:9px"></label>';
   modal('<h3 style="margin-top:0">Identification Administrateur</h3>'+f("adm-n","Nom",a.n,'oninput="const p=this.selectionStart;this.value=this.value.toLocaleUpperCase(\'fr\');this.setSelectionRange(p,p)"')+f("adm-p","Prénom",a.p,'onblur="LG.admFix(this)"')+f("adm-wa","N° WhatsApp *",M.wa?waFmt(M.wa):"",'inputmode="tel" placeholder="+226 70 00 00 00"')+'<p class="mu" style="margin:-4px 0 8px">Entrez un numéro WhatsApp par lequel vous recevrez les fichiers.</p><p class="warn" id="adm-err" hidden>Saisissez le Nom, le Prénom et le N° WhatsApp.</p><div class="ctl rb2"><button class="bt" type="button" onclick="LG.admIdOk()">Enregistrer</button><button class="bt sec" type="button" onclick="closeModal()">Annuler</button></div>')},
  admFix(el){el.value=cap1(el.value.replace(/\s+/g," ").trim())},
- admIdOk(){const n=UPS($("adm-n").value.replace(/\s+/g," ").trim()),p=cap1($("adm-p").value.replace(/\s+/g," ").trim());const raw=(($("adm-wa")||{}).value||"").trim(),w=waNorm(raw);if(!n||!p){$("adm-err").hidden=false;$("adm-err").textContent="Saisissez le Nom et le Prénom.";return}if(!raw){$("adm-err").hidden=false;$("adm-err").textContent="Le N° WhatsApp est obligatoire.";return}if(w.length<10||w.length>15){$("adm-err").hidden=false;$("adm-err").textContent="N° WhatsApp invalide : indiquez l’indicatif du pays puis le numéro (exemple : +226 78 21 42 50).";return}
-  M.adm={n:n,p:p};M.wa=w;save();closeModal();show("espace");toast("Administrateur enregistré : "+n+" "+p)},
+ admIdOk(){const n=UPS($("adm-n").value.replace(/\s+/g," ").trim()),p=cap1($("adm-p").value.replace(/\s+/g," ").trim());const raw=(($("adm-wa")||{}).value||"").trim(),w=waNorm(raw);if(raw&&(w.length<10||w.length>15)){$("adm-err").hidden=false;$("adm-err").textContent="N° WhatsApp invalide : indiquez l’indicatif du pays puis le numéro (exemple : +226 78 21 42 50).";return}
+  M.adm={n:n,p:p};M.wa=raw?w:"";save();closeModal();show("espace");toast(admOk()?"Administrateur enregistré : "+n+" "+p:"Enregistré. Complétez Nom, Prénom et N° WhatsApp pour débloquer les pages.")},
  recSet(k,v){M.ui[k]=v;save();recMaj()},
  recExport(){const d=recData(),ev=REC_EV.find(x=>x[0]===d.ev)[1],q=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
-  const lignes=[["ÉTAT DE RÉCEPTION DES FICHES"],[ev],["ZEP : "+(d.z||"Toutes")],["Reçues : "+d.nb+" / "+d.tous.length],["Administrateur : "+admNom()],[],["N°","École","Statut","ZEP","État"]].concat(d.L.map((x,i)=>[i+1,x.n,x.st||"",x.zep||"",d.r[x.id]?"✓ Reçu le "+d.r[x.id]:"En attente"])).concat([[],["ÉTAT DES FICHES REÇUES"],["","Reçu","En attente"]],recBilan(d));
+  const lignes=[["ÉTAT DE RÉCEPTION DES FICHES"],[ev],["ZEP : "+(d.z||"Toutes")],["Reçues : "+d.nb+" / "+d.tous.length],["Administrateur : "+admNom()],[],["N°","École","Statut","ZEP","État","Opérateur de saisie"]].concat(d.L.map((x,i)=>[i+1,x.n,x.st||"",x.zep||"",d.r[x.id]?"✓ Reçu le "+d.r[x.id]:"En attente",d.r[x.id]?(d.ro[x.id]||""):""])).concat([[],["ÉTAT DES FICHES REÇUES"],["","Reçu","En attente"]],recBilan(d));
   download(new Blob(["\ufeff"+lignes.map(l=>l.map(q).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}),"Reception_"+d.ev+".csv")},
  recPdf(){const d=recData(),name="Reception_"+d.ev+".pdf";try{const blob=recPdfBlob(d);download(blob,name);try{const C=window.Capacitor;if(!(C&&C.isNativePlatform&&C.isNativePlatform()))window.open(URL.createObjectURL(blob),"_blank")}catch(e){}}catch(e){toast("Export PDF impossible : "+(e&&e.message||e))}},
  recOpen(ev){M.ui.recEv=ev;M.ui.recMod=String(ev).slice(0,2)==="EB"?"eb":"compo";save();LG.go("rec")},
