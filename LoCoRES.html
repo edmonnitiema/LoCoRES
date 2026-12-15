@@ -1021,14 +1021,14 @@ const LG=window.LG={
    else{const S=importEB(p.d);save();wr(K_EB,S)}
    toast("Restauration terminée.");show("espace")
   }catch(e){toast("La restauration a échoué : "+(e&&e.message||e))}},
- resetAsk(){modal('<h3 style="margin-top:0;color:var(--rd)">Réinitialiser l’application</h3><label style="font-weight:400"><input type="radio" name="rl" value="res" checked style="display:inline;width:auto;margin:0 8px 0 0"><b>Effacer les résultats</b> des Compositions et des Examens blancs. L’identification, les ZEP, les écoles, les R/ZEP et les disciplines sont conservés.</label><label style="font-weight:400"><input type="radio" name="rl" value="all" style="display:inline;width:auto;margin:0 8px 0 0"><b>Tout effacer</b> : résultats, identification, ZEP, écoles, R/ZEP et disciplines.</label><p class="warn">Cette action est définitive. Pour confirmer, tapez <b>REINITIALISER</b> ci-dessous.</p><input id="rmi" autocomplete="off" spellcheck="false" oninput="LG.rchk()"><div class="ctl rb2"><button class="bt red" id="rgo" disabled onclick="LG.resetDo()">Réinitialiser</button><button class="bt sec" onclick="LG.cancel()">Annuler</button></div>')},
+ resetAsk(){modal('<h3 style="margin-top:0;color:var(--rd)">Réinitialiser l’application</h3><label style="font-weight:400"><input type="radio" name="rl" value="res" checked style="display:inline;width:auto;margin:0 8px 0 0"><b>Effacer les résultats</b> des Compositions et des Examens blancs, ainsi que l’état de réception des fiches. L’identification, les ZEP, les écoles, les R/ZEP et les disciplines sont conservés.</label><label style="font-weight:400"><input type="radio" name="rl" value="all" style="display:inline;width:auto;margin:0 8px 0 0"><b>Tout effacer</b> : résultats, état de réception, identification, ZEP, écoles, R/ZEP et disciplines.</label><p class="warn">Cette action est définitive. Pour confirmer, tapez <b>REINITIALISER</b> ci-dessous.</p><input id="rmi" autocomplete="off" spellcheck="false" oninput="LG.rchk()"><div class="ctl rb2"><button class="bt red" id="rgo" disabled onclick="LG.resetDo()">Réinitialiser</button><button class="bt sec" onclick="LG.cancel()">Annuler</button></div>')},
  rchk(){const v=String($("rmi").value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toUpperCase();$("rgo").disabled=v!=="REINITIALISER"},
  resetDo(){const all=(document.querySelector('input[name="rl"]:checked')||{}).value==="all";closeModal();
   try{
    const D=rd(K_LOCO);if(D){D.ef={};D.rs={};wr(K_LOCO,D)}
    const S=rd(K_EB);if(S){Object.keys(S.ex||{}).forEach(n=>{if(S.ex[n])S.ex[n].d={}});wr(K_EB,S)}
    if(all){M=emptyM();M.id.date=today();localStorage.removeItem(K_LOCO);localStorage.removeItem(K_EB);try{localStorage.removeItem("chz")}catch(e){}}
-   M.ui.page="home";M.ui.warn=null;save();toast(all?"Application entièrement réinitialisée.":"Résultats effacés.");show("espace")
+   M.rec={};M.recOp={};M.ui.page="home";M.ui.warn=null;save();toast(all?"Application entièrement réinitialisée.":"Résultats effacés.");show("espace")
   }catch(e){toast("La réinitialisation a échoué.")}}
 };
 LG.copyId=copyId;LG.renew=doRenew;
