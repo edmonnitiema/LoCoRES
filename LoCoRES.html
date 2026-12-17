@@ -638,7 +638,7 @@ function backupObj(){return {format:"LoCoRES",version:1,date:new Date().toISOStr
 /* --- Réception des fiches des écoles (espace administrateur) --- */
 const REC_EV=[["T1","Compositions – Trimestre 1"],["T2","Compositions – Trimestre 2"],["T3","Compositions – Trimestre 3"]].concat([1,2,3,4,5,6].map(i=>["EB"+i,"Examen blanc N° "+i]));
 function recList(){const eb=M.ui.recMod==="eb";return REC_EV.filter(x=>(x[0].slice(0,2)==="EB")===eb)}
-function recData(){const RL=recList(),ev=RL.some(x=>x[0]===M.ui.recEv)?M.ui.recEv:RL[0][0],z=M.zeps.includes(M.ui.recZ)?M.ui.recZ:"",f=M.ui.recF||"",r0=(M.rec&&M.rec[ev])||{},ro=(M.recOp&&M.recOp[ev])||{},av=recAvere(ev),r={};Object.keys(r0).forEach(id=>{if(av.has(id))r[id]=r0[id]});
+function recData(){const RL=recList(),ev=RL.some(x=>x[0]===M.ui.recEv)?M.ui.recEv:RL[0][0],z=M.zeps.includes(M.ui.recZ)?M.ui.recZ:"",f=M.ui.recF||"";let r0=(M.rec&&M.rec[ev])||{};const ro=(M.recOp&&M.recOp[ev])||{},av=recAvere(ev),r={};{let ch=false;const hh=recHeure(new Date());M.rec=M.rec||{};const mr=M.rec[ev]=M.rec[ev]||{};av.forEach(id=>{if(!mr[id]){mr[id]=hh;ch=true}});if(ch){r0=mr;try{save()}catch(e){}}}Object.keys(r0).forEach(id=>{if(av.has(id))r[id]=r0[id]});
  const tous=M.schools.filter(x=>(ev.slice(0,2)!=="EB"||x.eb)&&(!z||x.zep===z)).sort((a,b)=>a.n.localeCompare(b.n,"fr",{numeric:true}));
  return {ev,z,f,r,ro,tous,nb:tous.filter(x=>r[x.id]).length,L:tous.filter(x=>!f||(f==="oui")===!!r[x.id])}}
 function recHeure(t){const p=n=>String(n).padStart(2,"0");return p(t.getDate())+"/"+p(t.getMonth()+1)+"/"+t.getFullYear()+" à "+p(t.getHours())+"h"+p(t.getMinutes())+":"+p(t.getSeconds())}
@@ -832,7 +832,7 @@ function fMasterMerge(Mf){
 /* pointage automatique : une fiche est reçue quand un fichier fusionné contient des résultats de l'école */
 const recPlein=o=>o!==null&&typeof o==="object"?Object.keys(o).some(k=>k!=="dm"&&recPlein(o[k])):((typeof o==="number"||(typeof o==="string"&&o.trim()!==""))&&isFinite(o)&&+o>0);
 /* écoles ayant de vrais résultats globaux pour une évaluation (même base que le récapitulatif) */
-function recAvere(ev){const out=new Set();try{if(ev.slice(0,2)==="EB"){const E=rd(K_EB)||{},d=((E.ex||{})[ev.slice(2)]||{}).d||{};Object.keys(d).forEach(sn=>{const sc=schoolByName(sn);if(sc&&recPlein((d[sn]||{}).g))out.add(sc.id)})}else{const L=rd(K_LOCO)||{},t=ev.slice(1),nm={};(L.ec||[]).forEach(e=>{nm[e.id]=e.n});Object.keys(L.rs||{}).forEach(k=>{const q=k.split("|");if(q[0]!==t||!recPlein((L.rs[k]||{}).g))return;const sc=M.schools.find(x=>x.id===q[1])||schoolByName(nm[q[1]]);if(sc)out.add(sc.id)})}}catch(e){}return out}
+function recAvere(ev){const out=new Set();try{if(ev.slice(0,2)==="EB"){const E=rd(K_EB)||{},d=((E.ex||{})[ev.slice(2)]||{}).d||{};Object.keys(d).forEach(sn=>{const sc=schoolByName(sn);if(sc&&recPlein((d[sn]||{}).g))out.add(sc.id)})}else{const L=rd(K_LOCO)||{},t=ev.slice(1),nm={};(L.ec||[]).forEach(e=>{nm[e.id]=e.n});Object.keys(L.rs||{}).forEach(k=>{const q=k.split("|");if(q[0]!==t||!recPlein((L.rs[k]||{}).g))return;const sc=M.schools.find(x=>x.id===q[1])||(nm[q[1]]?schoolByName(nm[q[1]]):null);if(sc)out.add(sc.id)})}}catch(e){}return out}
 function fusRun(files,mode,commit){
  const vus=[];let cop="";
  const opNom=d=>{const o=(d&&d.operateur)||(d&&d.master&&d.master.op&&{nom:d.master.op.n,prenom:d.master.op.p})||{};return [String(o.nom||"").trim(),String(o.prenom||"").trim()].filter(Boolean).join(" ")};
@@ -840,7 +840,7 @@ function fusRun(files,mode,commit){
  const rep={files:0,ecoles:0,zeps:0,filled:0,conf:0,confs:[],mode:mode};
  let L=rd(K_LOCO),E=rd(K_EB);if(!L||typeof L!=="object")L={};if(!E||typeof E!=="object")E={};
  L.ef=L.ef||{};L.rs=L.rs||{};E.ex=E.ex||{};
- const mL=d=>{const noms={};(d.ec||[]).forEach(e=>{noms[e.id]=e.n});Object.keys(d.rs||{}).forEach(k=>{const q=k.split("|");if(recPlein((d.rs[k]||{}).g))vus.push(["T"+q[0],noms[q[1]],cop])});importLoco(d);fMerge(L.ef,d.ef||{},false,rep,"Compositions › effectifs");fMerge(L.rs,d.rs||{},false,rep,"Compositions › résultats")};
+ const mL=d=>{const noms={};(d.ec||[]).forEach(e=>{noms[e.id]=e.n});Object.keys(d.rs||{}).forEach(k=>{const q=k.split("|");if(recPlein((d.rs[k]||{}).g))vus.push(["T"+q[0],noms[q[1]]||q[1],cop])});importLoco(d);fMerge(L.ef,d.ef||{},false,rep,"Compositions › effectifs");fMerge(L.rs,d.rs||{},false,rep,"Compositions › résultats")};
  const mE=d=>{importEB(d);Object.keys(d.ex||{}).forEach(n=>{const o=d.ex[n];if(o&&o.d){const nd={};Object.keys(o.d).forEach(sn=>{const sc=schoolByName(sn);nd[sc?sc.n:sn]=o.d[sn]});o.d=nd;Object.keys(nd).forEach(sn=>{if(recPlein((nd[sn]||{}).g))vus.push(["EB"+n,sn,cop])})}});fMerge(E.ex,d.ex||{},true,rep,"Examens blancs")};
  try{
   files.forEach(f=>{
@@ -848,7 +848,7 @@ function fusRun(files,mode,commit){
    if(f.kind==="loces"){fMasterMerge(d.master);if(d.loco&&typeof d.loco==="object")mL(d.loco);if(d.locoreb&&typeof d.locoreb==="object")mE(d.locoreb)}
    else if(f.kind==="loco")mL(d);else mE(d)});
   sortAll();rep.ecoles=M.schools.length-n0;rep.zeps=M.zeps.length-z0;
-  rep.rec=0;const jour=recHeure(new Date());M.rec=M.rec||{};vus.forEach(v=>{const sc=v[1]&&schoolByName(v[1]);if(!sc)return;const r=M.rec[v[0]]=M.rec[v[0]]||{};if(!r[sc.id]){r[sc.id]=jour;rep.rec++;if(v[2]){M.recOp=M.recOp||{};(M.recOp[v[0]]=M.recOp[v[0]]||{})[sc.id]=v[2]}}});
+  rep.rec=0;const jour=recHeure(new Date());M.rec=M.rec||{};vus.forEach(v=>{const sc=v[1]&&(schoolByName(v[1])||M.schools.find(x=>x.id===v[1]));if(!sc)return;const r=M.rec[v[0]]=M.rec[v[0]]||{};if(!r[sc.id]){r[sc.id]=jour;rep.rec++;if(v[2]){M.recOp=M.recOp||{};(M.recOp[v[0]]=M.recOp[v[0]]||{})[sc.id]=v[2]}}});
   if(commit){save();wr(K_LOCO,L);wr(K_EB,E)}
  }finally{if(!commit)M=fix(JSON.parse(snap))}
  return rep}
